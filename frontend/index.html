@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control AI - ETL Automation Platform</title>
+    <!-- Theme and accent before first paint (no white flash in dark mode) -->
+    <script>
+        try {
+            var pref = localStorage.getItem('pref_theme') || 'system';
+            document.documentElement.dataset.theme = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+            var accent = localStorage.getItem('pref_accent_theme');
+            if (accent === 'emerald' || accent === 'violet') document.documentElement.dataset.accent = accent;
+        } catch (e) { document.documentElement.dataset.theme = 'light'; }
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M9 22V10h14M9 16h10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Modern Typography: Plus Jakarta Sans, Outfit, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css?v=3.4">
+</head>
+<body>
+
+    <!-- Glassmorphic Split-Screen Login -->
+    <div id="login-screen" class="login-screen-overlay">
+        
+        <!-- Left Side: White Sign-in Form -->
+        <div class="login-left-panel">
+            <div class="login-form-container" id="signin-container">
+                
+                <!-- Brand -->
+                <div class="login-brand">
+                    <div class="brand-mark"><i class="fa-solid fa-diagram-project"></i></div>
+                    <h2>Control AI</h2>
+                </div>
+
+                <div class="login-form-header">
+                    <h1 id="login-header-title">Sign in</h1>
+                </div>
+
+                <!-- Form Section -->
+                <form id="login-form">
+                    <div class="form-group-light">
+                        <label for="login-username">Email Address</label>
+                        <div class="input-with-icon">
+                            <i class="fa-regular fa-envelope input-icon"></i>
+                            <input type="text" id="login-username" placeholder="you@company.com" autocomplete="username" required>
+                        </div>
+                    </div>
+                    <div class="form-group-light">
+                        <label for="login-password">Password</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Confirm Password (hidden by default) -->
+                    <div class="form-group-light" id="signup-confirm-group" style="display: none;">
+                        <label for="signup-confirm-password">Confirm Password</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="signup-confirm-password" placeholder="Re-enter your password" autocomplete="new-password">
+                        </div>
+                    </div>
+                    
+                    <div class="form-options-row" id="login-remember-row">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="login-remember">
+                            <span class="checkmark"></span>
+                            Remember me
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-signin-black">
+                        <span id="login-btn-text">Sign in</span>
+                    </button>
+                </form>
+
+                <div class="login-form-footer">
+                    <p id="toggle-signup-wrapper">Don't have an account? <a href="#" id="link-toggle-signup">Sign up</a></p>
+                    <a href="#" class="forgot-password-link" id="link-forgot-password">Forgot password?</a>
+                </div>
+            </div>
+
+            <!-- Forgot Password Flow Container -->
+            <div class="login-form-container" id="forgot-container" style="display: none;">
+                <div class="login-brand">
+                    <div class="brand-mark"><i class="fa-solid fa-diagram-project"></i></div>
+                    <h2>Control AI</h2>
+                </div>
+
+                <div class="login-form-header">
+                    <h1 id="forgot-header-title">Forgot Password</h1>
+                    <p id="forgot-header-subtitle" style="font-size:12px; color:#64748b; margin-top:-18px; margin-bottom:20px;">
+                        Enter your email to request a verification code.
+                    </p>
+                </div>
+
+                <!-- Forgot Step 1: Request Code -->
+                <div id="forgot-step-email" class="forgot-step">
+                    <div class="form-group-light">
+                        <label for="forgot-email">Email Address</label>
+                        <div class="input-with-icon">
+                            <i class="fa-regular fa-envelope input-icon"></i>
+                            <input type="email" id="forgot-email" placeholder="johndoe@gmail.com">
+                        </div>
+                    </div>
+                    <button class="btn-signin-black" id="btn-forgot-send" type="button">
+                        <span>Send Verification Code</span>
+                    </button>
+                </div>
+
+                <!-- Forgot Step 2: Verify Code -->
+                <div id="forgot-step-code" class="forgot-step" style="display: none;">
+                    <div class="form-group-light">
+                        <label for="forgot-code">6-Digit Verification Code</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-key input-icon"></i>
+                            <input type="text" id="forgot-code" placeholder="123456" maxlength="6" style="letter-spacing: 4px; font-weight: bold; text-align: center; padding-left: 14px;">
+                        </div>
+                    </div>
+                    <button class="btn-signin-black" id="btn-forgot-verify" type="button">
+                        <span>Verify Code</span>
+                    </button>
+                </div>
+
+                <!-- Forgot Step 3: Reset Password -->
+                <div id="forgot-step-password" class="forgot-step" style="display: none;">
+                    <div class="form-group-light">
+                        <label for="forgot-new-password">New Password</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="forgot-new-password" placeholder="New Password (min 4 chars)">
+                        </div>
+                    </div>
+                    <div class="form-group-light">
+                        <label for="forgot-confirm-password">Confirm Password</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="forgot-confirm-password" placeholder="Confirm Password">
+                        </div>
+                    </div>
+                    <button class="btn-signin-black" id="btn-forgot-reset" type="button">
+                        <span>Update Password</span>
+                    </button>
+                </div>
+
+                <div class="login-form-footer" style="justify-content: center; margin-top: 24px;">
+                    <a href="#" id="btn-forgot-back" style="color: #64748b; font-weight: 500;"><i class="fa-solid fa-arrow-left" style="margin-right: 6px;"></i> Back to Sign in</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Dark Presentation Card -->
+        <div class="login-right-panel">
+            <div class="right-glow-effects"></div>
+            
+            <div class="presentation-card">
+                <!-- Stylized Triangle Branding Visual -->
+                <div class="showcase-mark"><i class="fa-solid fa-diagram-project"></i></div>
+
+                <h3 class="presentation-brand-text">Control AI &middot; Agentic ETL</h3>
+                <h1 class="presentation-title">Raw files in.<br>Clean, validated data out.</h1>
+                <p class="presentation-desc">
+                    Upload a CSV, Excel, JSON or XML file and a chain of AI agents profiles it, cleans it,
+                    loads it into staging and production tables, and writes the root-cause report for you.
+                </p>
+
+                <!-- Miniature of the real pipeline; the pulse travels once per stage -->
+                <div class="login-flow" aria-hidden="true">
+                    <div class="login-flow-step"><i class="fa-solid fa-file-arrow-up"></i><span>Ingest</span></div>
+                    <div class="login-flow-step"><i class="fa-solid fa-magnifying-glass-chart"></i><span>Profile</span></div>
+                    <div class="login-flow-step"><i class="fa-solid fa-broom"></i><span>Clean</span></div>
+                    <div class="login-flow-step"><i class="fa-solid fa-database"></i><span>Load</span></div>
+                    <div class="login-flow-step"><i class="fa-solid fa-file-lines"></i><span>Report</span></div>
+                    <div class="login-flow-pulse"></div>
+                </div>
+
+                <ul class="login-feature-list">
+                    <li><i class="fa-solid fa-circle-check"></i><span><strong>Quality scored before and after</strong> &mdash; nulls, duplicates and type issues fixed and logged</span></li>
+                    <li><i class="fa-solid fa-circle-check"></i><span><strong>Every rejected row explained</strong> &mdash; root-cause analysis with PDF, Word and Markdown reports</span></li>
+                    <li><i class="fa-solid fa-circle-check"></i><span><strong>Ready for BI</strong> &mdash; MySQL staging and a Power BI star-schema export per run</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container (Hidden initially via auth check class) -->
+    <div class="app-container app-hidden" id="main-app-container">
+        <div class="app-shell">
+            <!-- Left Navigation Sidebar -->
+            <aside class="app-sidebar" id="app-sidebar">
+                <div class="app-sidebar-brand">
+                    <div class="brand-mark"><i class="fa-solid fa-diagram-project"></i></div>
+                    <span class="brand-name">Control AI</span>
+                </div>
+                <nav class="app-sidebar-nav">
+                    <span class="app-sidebar-section-label">Workspace</span>
+                    <button class="app-nav-item" id="nav-dashboard" data-view="dashboard-view"><i class="fa-solid fa-gauge-high"></i><span class="app-nav-label">Dashboard</span></button>
+                    <button class="app-nav-item active" id="nav-pipeline" data-view="pipeline-monitor-page"><i class="fa-solid fa-diagram-project"></i><span class="app-nav-label">Pipeline</span></button>
+                    <button class="app-nav-item" id="nav-ingestion"><i class="fa-solid fa-cloud-arrow-up"></i><span class="app-nav-label">Data Ingestion</span></button>
+                    <button class="app-nav-item" id="nav-tasks" title="Task Center"><i class="fa-solid fa-layer-group"></i><span class="app-nav-label">Task Center</span></button>
+                    <button class="app-nav-item" id="nav-schedules" data-view="schedules-view"><i class="fa-solid fa-calendar-check"></i><span class="app-nav-label">Schedules</span></button>
+                    <button class="app-nav-item" id="nav-quality" data-view="quality-view" title="Data contracts, anomalies and freshness"><i class="fa-solid fa-shield-halved"></i><span class="app-nav-label">Data Quality</span><span class="nav-count" id="nav-quality-count" hidden></span></button>
+                    <button class="app-nav-item" id="nav-review" data-view="review-view" title="Files that need a human decision"><i class="fa-solid fa-user-shield"></i><span class="app-nav-label">Human Review</span><span class="nav-count" id="nav-review-count" hidden></span></button>
+                    <span class="app-sidebar-section-label">Insights</span>
+                    <button class="app-nav-item" id="nav-history" data-view="history-view"><i class="fa-solid fa-clock-rotate-left"></i><span class="app-nav-label">History</span></button>
+                    <button class="app-nav-item" id="nav-reports" data-view="reports-view"><i class="fa-solid fa-file-lines"></i><span class="app-nav-label">Reports</span></button>
+                    <button class="app-nav-item" id="nav-logs" data-view="logs-view"><i class="fa-solid fa-terminal"></i><span class="app-nav-label">Logs</span></button>
+                    <button class="app-nav-item" id="nav-storage" data-view="storage-view"><i class="fa-solid fa-database"></i><span class="app-nav-label">Storage</span></button>
+                    <button class="app-nav-item" id="nav-powerbi" data-view="powerbi-view"><i class="fa-solid fa-chart-column"></i><span class="app-nav-label">Power BI</span></button>
+                    <button class="app-nav-item" id="nav-ai-assistant" data-forward="chatbot-trigger-btn"><i class="fa-solid fa-robot"></i><span class="app-nav-label">AI Assistant</span></button>
+                    <span class="app-sidebar-section-label">Account</span>
+                    <button class="app-nav-item" id="nav-settings" data-forward="btn-dropdown-profile"><i class="fa-solid fa-sliders"></i><span class="app-nav-label">Settings</span></button>
+                </nav>
+                <div class="app-sidebar-footer">
+                    <button class="app-sidebar-collapse-btn" id="btn-sidebar-collapse" title="Collapse sidebar"><i class="fa-solid fa-angles-left"></i></button>
+                </div>
+            </aside>
+
+            <div class="app-main">
+                <!-- Global Top Header -->
+                <header class="app-topbar">
+                    <div class="app-topbar-left">
+                        <span class="app-topbar-title" id="app-topbar-title">Pipeline</span>
+                        <span class="app-topbar-crumb" id="app-topbar-crumb">Run files through the agents and follow every stage</span>
+                    </div>
+                    <div class="app-topbar-right">
+                        <button class="app-topbar-search" id="btn-open-palette" title="Search pages, actions and runs (Ctrl+K)">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Search or jump to...</span>
+                            <kbd>Ctrl K</kbd>
+                        </button>
+                        <button class="app-topbar-icon-btn" id="btn-theme-toggle" title="Switch light / dark theme"><i class="fa-solid fa-moon"></i></button>
+                        <button class="app-topbar-icon-btn" id="btn-topbar-tasks" title="Task Center"><i class="fa-solid fa-layer-group"></i></button>
+                        <button class="app-topbar-icon-btn" id="btn-topbar-notifications" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+
+                        <!-- Profile Area with Dropdown Menu -->
+                        <div class="profile-container">
+                            <div class="profile-area" id="profile-avatar-trigger">
+                                <img src="" alt="Profile" class="avatar" id="user-display-avatar">
+                                <i class="fa-solid fa-chevron-down profile-arrow"></i>
+                            </div>
+                            <div class="profile-dropdown-menu" id="profile-dropdown">
+                                <div class="dropdown-user-info">
+                                    <strong id="user-display-name">System Administrator</strong>
+                                    <span id="user-display-email">admin@controlai.net</span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <a href="#" class="dropdown-item" id="btn-dropdown-profile"><i class="fa-solid fa-user-gear"></i> Profile Settings</a>
+                                <a href="#" class="dropdown-item" id="btn-dropdown-security"><i class="fa-solid fa-key"></i> API Keys</a>
+                                <a href="#" class="dropdown-item" id="btn-dropdown-preferences"><i class="fa-solid fa-sliders"></i> Preferences</a>
+                                <div class="dropdown-divider"></div>
+                                <a href="#" class="dropdown-item logout-item" id="btn-dropdown-logout"><i class="fa-solid fa-right-from-bracket"></i> Sign out</a>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="app-view-container">
+                    <!-- Dashboard View -->
+                    <div id="dashboard-view" class="app-view">
+                        <section class="dash-hero">
+                            <div class="dash-hero-text">
+                                <span class="dash-hero-eyebrow" id="dash-hero-date"></span>
+                                <h2 id="dash-hero-greeting">Welcome back</h2>
+                                <p>Your pipelines at a glance. Drop several files at once and they run side by side.</p>
+                            </div>
+                            <div class="dash-hero-actions">
+                                <button class="btn-primary-glow" data-quick="new-run"><i class="fa-solid fa-plus"></i> New pipeline run</button>
+                                <button class="btn-hero-ghost" data-quick="schedules"><i class="fa-solid fa-calendar-check"></i> Schedule a feed</button>
+                                <button class="btn-hero-ghost" data-quick="assistant"><i class="fa-solid fa-robot"></i> Ask AI</button>
+                            </div>
+                        </section>
+                        <div class="dash-section-heading">
+                            <h3>Overview</h3>
+                            <div class="dash-toolbar">
+                                <button class="btn-refresh-table" data-quick="compare" title="Compare the metrics and columns of two runs"><i class="fa-solid fa-code-compare"></i> Compare runs</button>
+                                <button class="btn-refresh-table" data-quick="export" title="Download your run history as CSV"><i class="fa-solid fa-file-csv"></i> Export history</button>
+                                <button class="btn-refresh-table" data-quick="refresh" title="Reload the dashboard"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                        </div>
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-card-head"><span>Rows Ingested</span><div class="kpi-card-icon"><i class="fa-solid fa-database"></i></div></div>
+                                <div class="kpi-card-value" id="stat-total-processed">0</div>
+                                <div class="kpi-card-sub">Total rows processed to date</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-card-head"><span>Success Rate</span><div class="kpi-card-icon green"><i class="fa-solid fa-circle-check"></i></div></div>
+                                <div class="kpi-card-value" id="stat-success-rate">100%</div>
+                                <div class="kpi-card-sub">Rows loaded without rejection</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-card-head"><span>Avg Processing Time</span><div class="kpi-card-icon"><i class="fa-solid fa-stopwatch"></i></div></div>
+                                <div class="kpi-card-value" id="stat-avg-runtime">0.0s</div>
+                                <div class="kpi-card-sub">Average pipeline execution time</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-card-head"><span>Failed Records</span><div class="kpi-card-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div></div>
+                                <div class="kpi-card-value" id="stat-failed-records">0</div>
+                                <div class="kpi-card-sub">Rejected across all runs</div>
+                            </div>
+                            <div class="kpi-card kpi-card-live">
+                                <div class="kpi-card-head"><span>Running Now</span><div class="kpi-card-icon"><i class="fa-solid fa-layer-group"></i></div></div>
+                                <div class="kpi-card-value" id="stat-running-now">0</div>
+                                <div class="kpi-card-sub" id="stat-running-sub">Up to 3 run in parallel</div>
+                            </div>
+                        </div>
+
+                        <div class="dash-panel review-dash-panel" id="dash-review-panel">
+                            <div class="dash-panel-head">
+                                <h3><i class="fa-solid fa-user-shield"></i> Needs Human Review <span class="nav-count" id="dash-review-count" hidden></span></h3>
+                                <button class="btn-refresh-table" data-quick="review"><i class="fa-solid fa-arrow-right"></i> Open review queue</button>
+                            </div>
+                            <p class="text-secondary panel-hint review-panel-hint">Files with problems that change what the data says: not processed, bias risk, heavy filling, sensitive data or a changed layout. Open one to apply the AI's fixes and process it.</p>
+                            <div class="review-mini-list" id="dash-review-list">
+                                <div class="skeleton-line"></div><div class="skeleton-line"></div>
+                            </div>
+                        </div>
+
+                        <div class="dash-grid-2">
+                            <div class="dash-panel">
+                                <div class="dash-panel-head">
+                                    <h3><i class="fa-solid fa-chart-line"></i> <span id="dash-chart-title">Execution Duration Trend</span></h3>
+                                    <div class="segmented" role="tablist" aria-label="Chart range">
+                                        <button class="segmented-btn active" data-chart-range="recent" role="tab" aria-selected="true">Last runs</button>
+                                        <button class="segmented-btn" data-chart-range="14" role="tab" aria-selected="false">14 days</button>
+                                        <button class="segmented-btn" data-chart-range="30" role="tab" aria-selected="false">30 days</button>
+                                    </div>
+                                </div>
+                                <div class="dash-chart-wrapper"><canvas id="executionHistoryChart"></canvas></div>
+                                <div class="dash-chart-foot" id="dash-chart-foot"></div>
+                            </div>
+                            <div class="dash-panel">
+                                <div class="dash-panel-head">
+                                    <h3><i class="fa-solid fa-list-check"></i> Recent Pipeline Runs</h3>
+                                    <button class="btn-refresh-table" data-quick="history"><i class="fa-solid fa-arrow-right"></i> View all in History</button>
+                                </div>
+                                <div class="table-scroll">
+                                    <table class="data-table" id="recent-runs-table">
+                                        <thead><tr><th>File</th><th>Started</th><th>Runtime</th><th>Status</th><th>Actions</th></tr></thead>
+                                        <tbody><tr><td colspan="5" class="text-center text-secondary">Loading recent runs...</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-grid-side">
+                            <div class="dash-panel dash-tasks-panel">
+                                <div class="dash-panel-head">
+                                    <h3><i class="fa-solid fa-layer-group"></i> Task Queue</h3>
+                                    <button class="btn-refresh-table" data-tasks-clear><i class="fa-solid fa-broom"></i> Clear finished</button>
+                                </div>
+                                <div class="job-list" id="dash-jobs-list"></div>
+                            </div>
+                            <div class="dash-panel dash-system-panel">
+                                <div class="dash-panel-head">
+                                    <h3><i class="fa-solid fa-server"></i> System Status</h3>
+                                    <button class="btn-refresh-table" id="btn-system-check"><i class="fa-solid fa-heart-pulse"></i> Check now</button>
+                                </div>
+                                <div class="system-list" id="dash-system-status">
+                                    <div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Schedules View: URLs ingested automatically on an interval -->
+                    <div id="schedules-view" class="app-view page-view">
+                        <div class="dash-panel schedule-form-panel">
+                            <div class="dash-panel-head">
+                                <h3><i class="fa-solid fa-calendar-plus"></i> New schedule</h3>
+                                <span class="text-secondary panel-hint">The server downloads the URL and runs the full pipeline, even when this page is closed.</span>
+                            </div>
+                            <form id="schedule-form" class="schedule-form" autocomplete="off">
+                                <label class="field">
+                                    <span>Name</span>
+                                    <input type="text" id="schedule-name" class="page-input" maxlength="120" placeholder="Nightly sales export" required>
+                                </label>
+                                <label class="field">
+                                    <span>Source</span>
+                                    <select id="schedule-source" class="page-select">
+                                        <option value="file" selected>File URL</option>
+                                        <option value="api">JSON REST API</option>
+                                    </select>
+                                </label>
+                                <label class="field field-wide">
+                                    <span>Dataset URL</span>
+                                    <input type="url" id="schedule-url" class="page-input" placeholder="https://example.com/exports/sales.csv" required>
+                                </label>
+                                <label class="field">
+                                    <span>Run every</span>
+                                    <select id="schedule-interval" class="page-select">
+                                        <option value="15">15 minutes</option>
+                                        <option value="60" selected>Hour</option>
+                                        <option value="360">6 hours</option>
+                                        <option value="720">12 hours</option>
+                                        <option value="1440">Day</option>
+                                        <option value="10080">Week</option>
+                                    </select>
+                                </label>
+                                <label class="field-check"><input type="checkbox" id="schedule-run-now" checked> Run once now</label>
+                                <button type="submit" class="btn-primary-glow" id="btn-schedule-create"><i class="fa-solid fa-plus"></i> Create schedule</button>
+                            </form>
+                        </div>
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <h3><i class="fa-solid fa-calendar-check"></i> Your schedules</h3>
+                                <button class="btn-refresh-table" id="btn-refresh-schedules"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                            <div id="schedules-list" class="schedules-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Data Quality View: dataset health (anomalies, freshness) and data contracts -->
+                    <div id="quality-view" class="app-view page-view">
+                        <div class="quality-counters" id="quality-counters"></div>
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <h3><i class="fa-solid fa-heart-pulse"></i> Dataset health</h3>
+                                <span class="text-secondary panel-hint">Each delivery is compared with the earlier runs of the same dataset; nothing to configure.</span>
+                                <button class="btn-refresh-table" id="btn-refresh-quality"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                            <div id="quality-datasets" class="quality-datasets"></div>
+                        </div>
+                        <div class="dash-panel">
+                            <div class="dash-panel-head">
+                                <h3><i class="fa-solid fa-file-signature"></i> Data contracts</h3>
+                                <span class="text-secondary panel-hint">Rules checked on the cleaned data before anything is loaded: warn, drop the rows, or stop the run.</span>
+                                <button class="btn-primary-glow btn-compact" id="btn-new-contract"><i class="fa-solid fa-plus"></i> New contract</button>
+                            </div>
+                            <div id="contracts-list" class="contracts-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Human Review View: runs the Review Agent handed to a person -->
+                    <div id="review-view" class="app-view page-view">
+                        <p class="text-secondary review-intro"><i class="fa-solid fa-user-shield"></i> Only files with problems that change what the data says. Fix them with the AI's suggestions, then process the file.</p>
+                        <div class="review-list" id="review-list">
+                            <p class="text-secondary">Loading the review queue...</p>
+                        </div>
+                    </div>
+
+                    <!-- Fix data: apply the Review Agent's suggested fixes to a Human Review file, then process it -->
+                    <div id="review-editor-view" class="app-view page-view">
+                        <div class="editor-head">
+                            <button class="btn-refresh-table" id="btn-editor-back"><i class="fa-solid fa-arrow-left"></i> Human Review</button>
+                            <div class="editor-title">
+                                <strong id="editor-filename">-</strong>
+                                <span class="text-secondary" id="editor-meta"></span>
+                            </div>
+                            <div class="editor-head-actions">
+                                <button class="btn-refresh-table" id="btn-editor-revert" hidden title="Undo every fix and go back to the file as it was uploaded"><i class="fa-solid fa-clock-rotate-left"></i> Restore original</button>
+                                <button class="btn-primary-glow" id="btn-editor-process" title="Run the pipeline on the fixed file and close its review"><i class="fa-solid fa-play"></i> Process file</button>
+                            </div>
+                        </div>
+                        <div class="editor-layout">
+                            <aside class="dash-panel editor-side">
+                                <h3><i class="fa-solid fa-robot"></i> Fixes the AI recommends</h3>
+                                <p class="text-secondary panel-hint">Show the rows a problem refers to, then apply the fix you want.</p>
+                                <div id="editor-issues" class="editor-issues"></div>
+                                <h3 class="editor-side-gap"><i class="fa-solid fa-check-double"></i> Applied fixes</h3>
+                                <div id="editor-edits" class="editor-edits"></div>
+                            </aside>
+                            <section class="dash-panel editor-main">
+                                <div class="editor-filter" id="editor-filter"></div>
+                                <div class="editor-grid-wrap" id="editor-grid-wrap">
+                                    <table class="editor-grid" id="editor-grid"></table>
+                                </div>
+                                <div class="editor-pager" id="editor-pager"></div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- History View: every batch with its real run results -->
+                    <div id="history-view" class="app-view page-view">
+                        <div class="page-toolbar">
+                            <div class="search-bar">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="history-search" placeholder="Search by file name or batch ID...">
+                            </div>
+                            <select id="history-status-filter" class="page-select">
+                                <option value="all">All statuses</option>
+                                <option value="Success">Success</option>
+                                <option value="Passed with Warnings">Passed with Warnings</option>
+                                <option value="Failed">Failed</option>
+                                <option value="Running">Running</option>
+                                <option value="Not Run">Not Run</option>
+                            </select>
+                            <button class="btn-refresh-table" id="btn-history-rerun-selected" disabled title="Queue the ticked runs to run again in parallel"><i class="fa-solid fa-layer-group"></i> Re-run selected</button>
+                            <button class="btn-refresh-table" id="btn-history-compare" title="Compare two runs (tick exactly two to preselect them)"><i class="fa-solid fa-code-compare"></i> Compare</button>
+                            <button class="btn-refresh-table" id="btn-history-export" title="Download the run history as CSV"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                            <button class="btn-refresh-table" id="btn-refresh-history"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                        </div>
+                        <div class="kpi-grid" id="history-kpis"></div>
+                        <div class="dash-panel">
+                            <div class="table-scroll">
+                                <table class="data-table" id="history-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="check-cell"><input type="checkbox" class="row-check" id="history-select-all" aria-label="Select all re-runnable runs"></th>
+                                            <th>File</th>
+                                            <th>Batch</th>
+                                            <th>Uploaded</th>
+                                            <th>Status</th>
+                                            <th>Loaded / Rejected</th>
+                                            <th>Quality</th>
+                                            <th>Runtime</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody><tr><td colspan="9" class="text-center text-secondary">Loading run history...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reports View -->
+                    <div id="reports-view" class="app-view page-view">
+                        <div class="page-toolbar">
+                            <div class="search-bar">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="reports-search" placeholder="Search reports by dataset...">
+                            </div>
+                            <button class="btn-refresh-table" id="btn-refresh-reports"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                        </div>
+                        <div class="reports-grid" id="reports-grid">
+                            <p class="text-secondary">Loading reports...</p>
+                        </div>
+                    </div>
+
+                    <!-- Logs View: process log per run -->
+                    <div id="logs-view" class="app-view page-view">
+                        <div class="logs-layout">
+                            <div class="dash-panel logs-list-panel">
+                                <div class="page-toolbar compact">
+                                    <div class="search-bar">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <input type="text" id="logs-search" placeholder="Filter runs...">
+                                    </div>
+                                    <button class="btn-refresh-table" id="btn-refresh-logs" title="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
+                                </div>
+                                <div class="logs-run-list" id="logs-run-list">
+                                    <p class="text-secondary">Loading runs...</p>
+                                </div>
+                            </div>
+                            <div class="dash-panel logs-viewer-panel">
+                                <div class="logs-viewer-header">
+                                    <div>
+                                        <h3 id="logs-viewer-title">Process Log</h3>
+                                        <span class="text-secondary" id="logs-viewer-meta">Select a run to view its full process log.</span>
+                                    </div>
+                                    <div class="logs-viewer-actions">
+                                        <button class="btn-refresh-table" id="btn-logs-copy" disabled><i class="fa-regular fa-copy"></i> Copy</button>
+                                        <button class="btn-download-file" id="btn-logs-download" disabled><i class="fa-solid fa-download"></i> Download .log</button>
+                                    </div>
+                                </div>
+                                <pre class="log-viewer" id="log-viewer-content">No run selected.</pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Storage View: every file in the workspace -->
+                    <div id="storage-view" class="app-view page-view">
+                        <div class="folders-grid storage-folders" id="storage-folders">
+                            <div class="folder-card active" data-folder="all">
+                                <div class="folder-icon"><i class="fa-solid fa-folder-open text-blue"></i></div>
+                                <div class="folder-details"><h4>All Files</h4><span id="folder-all-count">- files</span></div>
+                            </div>
+                            <div class="folder-card" data-folder="raw">
+                                <div class="folder-icon"><i class="fa-solid fa-file-import text-purple"></i></div>
+                                <div class="folder-details"><h4>Raw Uploads</h4><span id="folder-raw-count">- files</span></div>
+                            </div>
+                            <div class="folder-card" data-folder="cleaned">
+                                <div class="folder-icon"><i class="fa-solid fa-broom text-green"></i></div>
+                                <div class="folder-details"><h4>Cleaned Data</h4><span id="folder-cleaned-count">- files</span></div>
+                            </div>
+                            <div class="folder-card" data-folder="report">
+                                <div class="folder-icon"><i class="fa-solid fa-file-pdf text-red"></i></div>
+                                <div class="folder-details"><h4>Reports</h4><span id="folder-report-count">- files</span></div>
+                            </div>
+                            <div class="folder-card" data-folder="log">
+                                <div class="folder-icon"><i class="fa-solid fa-file-lines text-yellow"></i></div>
+                                <div class="folder-details"><h4>Logs</h4><span id="folder-log-count">- files</span></div>
+                            </div>
+                            <div class="folder-card" data-folder="powerbi">
+                                <div class="folder-icon"><i class="fa-solid fa-chart-column text-orange"></i></div>
+                                <div class="folder-details"><h4>Power BI</h4><span id="folder-powerbi-count">- files</span></div>
+                            </div>
+                        </div>
+                        <div class="dash-panel">
+                            <div class="page-toolbar compact">
+                                <div class="search-bar">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="explorer-search" placeholder="Search by file name...">
+                                </div>
+                                <button class="btn-refresh-table" id="btn-refresh-explorer"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                            <div class="table-scroll">
+                                <table class="data-table" id="explorer-files-table">
+                                    <thead>
+                                        <tr>
+                                            <th>File Name</th>
+                                            <th>Folder</th>
+                                            <th>Format</th>
+                                            <th>Size</th>
+                                            <th>Modified</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody><tr><td colspan="6" class="text-center text-secondary">Loading storage files...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Power BI View: real exports of the star schema -->
+                    <div id="powerbi-view" class="app-view page-view">
+                        <div class="pbi-status-banner card-glass">
+                            <div class="pbi-banner-info">
+                                <div class="pbi-icon-badge"><i class="fa-solid fa-database"></i></div>
+                                <div>
+                                    <h4 id="pbi-conn-status">Checking warehouse connection...</h4>
+                                    <p id="pbi-sync-meta">-</p>
+                                </div>
+                            </div>
+                            <button class="btn-primary-glow" id="btn-trigger-pbi-refresh">
+                                <i class="fa-solid fa-rotate"></i> Export / Refresh Dataset
+                            </button>
+                        </div>
+                        <div class="dash-grid-2">
+                            <div class="dash-panel">
+                                <h3>Data Model Tables</h3>
+                                <div class="table-scroll">
+                                    <table class="data-table" id="pbi-tables-table">
+                                        <thead><tr><th>Table</th><th>Source</th><th>Columns</th><th>Rows</th><th>Export</th></tr></thead>
+                                        <tbody><tr><td colspan="5" class="text-center text-secondary">Loading...</td></tr></tbody>
+                                    </table>
+                                </div>
+                                <p class="text-secondary pbi-help">
+                                    Load the exported CSV files in Power BI Desktop via <strong>Get Data &gt; Folder</strong> using the export folder above,
+                                    then relate <code>FactSales[order_id]</code> to <code>FactOrders[order_id]</code> and <code>FactOrders[customer_id]</code> to <code>DimCustomer[customer_id]</code>.
+                                </p>
+                            </div>
+                            <div class="dash-panel">
+                                <h3>DAX Measures</h3>
+                                <div id="pbi-measures-list"><p class="text-secondary">Loading...</p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Permanent Data Flow Pipeline Main Workspace -->
+                    <div id="pipeline-monitor-page" class="pipeline-monitor-main-page app-view active">
+            <canvas id="gamification-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4;"></canvas>
+            <div class="monitor-container">
+                <!-- Header section -->
+                <header class="monitor-header">
+                    <div class="monitor-title-area">
+                        <div class="monitor-icon pulse-blue"><i class="fa-solid fa-network-wired"></i></div>
+                        <div>
+                            <h2>Pipeline Run</h2>
+                            <p>Batch <span id="monitor-batch-id" class="neon-text-blue">-</span> <span class="meta-sep">·</span> Source file <span id="monitor-file-name" class="neon-text-teal">-</span></p>
+                        </div>
+                    </div>
+                    <div class="monitor-header-actions" style="display:flex; align-items:center; gap:12px;">
+                        <div class="monitor-stat-pill stream-indicator-pill" id="realtime-header-pill" style="display: none;">
+                            <span class="stream-pulse-dot streaming"></span>
+                            <span id="realtime-header-text">LIVE STREAM</span>
+                        </div>
+                        <div class="monitor-stat-pill">
+                            <i class="fa-solid fa-clock"></i> Duration: <span id="monitor-duration">0.0s</span>
+                        </div>
+                        <div class="monitor-stat-pill success" id="monitor-overall-status-pill">
+                            <span class="status-pulse-dot"></span>
+                            <span id="monitor-overall-status">Ready</span>
+                        </div>
+
+                        <!-- Quick action toggles for drawers & modals -->
+                        <button class="monitor-control-btn" id="btn-toggle-powerbi" title="Toggle Power BI Data Models & Refresh"><i class="fa-solid fa-chart-column"></i></button>
+                        <button class="monitor-control-btn" id="btn-toggle-explorer" title="Toggle Storage Explorer Drawer"><i class="fa-solid fa-database"></i></button>
+                        <button class="monitor-control-btn" id="btn-toggle-logs" title="Toggle Live Console Logs"><i class="fa-solid fa-terminal"></i></button>
+                    </div>
+                </header>
+
+                <!-- Task strip: every task of this session; click one to show it below -->
+                <div class="job-strip" id="job-strip">
+                    <div class="job-strip-label"><i class="fa-solid fa-layer-group"></i> Tasks</div>
+                    <div class="job-strip-tabs" id="job-strip-tabs"></div>
+                    <button class="job-strip-add" id="btn-job-strip-add" title="Add more files to run in parallel"><i class="fa-solid fa-plus"></i></button>
+                </div>
+
+                <!-- Main view container split into 3 columns -->
+                <div class="monitor-main-content">
+                    <!-- Left panel: Ingestion Intake & Performance Stats -->
+                    <div class="monitor-sidebar card-glass">
+                        <!-- Ingest Dataset Card -->
+                        <div class="sidebar-section">
+                            <h3><i class="fa-solid fa-cloud-arrow-up text-blue"></i> Raw Dataset Intake</h3>
+                            
+                            <!-- Mode Switcher Tabs -->
+                            <div class="mode-switcher-tabs">
+                                <button class="mode-tab-btn active" id="tab-mode-batch" onclick="switchIngestMode('batch')">
+                                    <i class="fa-solid fa-file-arrow-up"></i> Batch Upload
+                                </button>
+                                <button class="mode-tab-btn" id="tab-mode-url" onclick="switchIngestMode('url')">
+                                    <i class="fa-solid fa-link"></i> From URL
+                                </button>
+                                <button class="mode-tab-btn" id="tab-mode-api" onclick="switchIngestMode('api')">
+                                    <i class="fa-solid fa-plug"></i> REST API
+                                </button>
+                                <button class="mode-tab-btn" id="tab-mode-realtime" onclick="switchIngestMode('realtime')">
+                                    <i class="fa-solid fa-satellite-dish"></i> Real-Time
+                                </button>
+                            </div>
+
+                            <!-- URL Ingestion Panel -->
+                            <div class="url-ingest-panel" id="url-ingest-panel" style="display: none;">
+                                <label for="ingest-url-input" class="stream-config-label"><span>Direct links, one per line</span><span class="text-blue">Parallel</span></label>
+                                <textarea id="ingest-url-input" class="page-input url-textarea" rows="3" spellcheck="false" placeholder="https://example.com/data/sales.csv&#10;https://example.com/data/orders.json"></textarea>
+                            </div>
+                            
+                            <!-- REST API Ingestion Panel: paginated JSON APIs flattened into a table -->
+                            <div class="url-ingest-panel api-ingest-panel" id="api-ingest-panel" style="display: none;">
+                                <label for="api-url-input" class="stream-config-label"><span>API endpoint (JSON)</span><span class="text-blue">Auto pagination</span></label>
+                                <input type="url" id="api-url-input" class="page-input" placeholder="https://api.example.com/v1/customers" spellcheck="false">
+                                <div class="api-grid">
+                                    <label class="api-field"><span>Records path</span><input type="text" id="api-records-path" class="page-input" placeholder="auto (e.g. data.items)" spellcheck="false"></label>
+                                    <label class="api-field"><span>Pagination</span>
+                                        <select id="api-pagination" class="page-select">
+                                            <option value="auto" selected>Auto-detect</option>
+                                            <option value="link">Link header</option>
+                                            <option value="cursor">Next URL / cursor</option>
+                                            <option value="page">Page number</option>
+                                            <option value="offset">Offset / limit</option>
+                                            <option value="none">Single request</option>
+                                        </select>
+                                    </label>
+                                    <label class="api-field"><span>Max pages</span><input type="number" id="api-max-pages" class="page-input" min="1" max="200" value="20"></label>
+                                    <label class="api-field"><span>Page size</span><input type="number" id="api-page-size" class="page-input" min="1" max="10000" placeholder="API default"></label>
+                                </div>
+                                <label class="api-field"><span>Authorization header (optional, never stored)</span><input type="password" id="api-auth" class="page-input" placeholder="Bearer eyJhbGciOi..." autocomplete="off"></label>
+                                <button type="button" class="btn-refresh-table api-preview-btn" id="btn-api-preview"><i class="fa-solid fa-eye"></i> Preview records</button>
+                                <div id="api-preview-result" class="api-preview-result" hidden></div>
+                            </div>
+
+                            <!-- Batch Upload Dropzone -->
+                            <div class="sidebar-upload-card" id="file-drop-zone">
+                                <div class="upload-drop-content">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <p class="upload-title">Drop CSV / JSON / XML / Excel</p>
+                                    <span class="upload-sub">One or many files, each runs as its own task</span>
+                                </div>
+                                <input type="file" id="file-input" style="display:none;" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.xml,.xlsx,.xls,.parquet">
+                                <div class="file-queue" id="file-queue" style="display:none;">
+                                    <div class="file-queue-head">
+                                        <span id="file-queue-summary">0 files</span>
+                                        <button class="file-queue-clear" id="btn-clear-file" type="button">Clear all</button>
+                                    </div>
+                                    <ul class="file-queue-list" id="file-queue-list"></ul>
+                                </div>
+                            </div>
+
+                            <!-- Real-Time Stream Panel (Hidden by default until toggled) -->
+                            <div class="realtime-stream-panel" id="realtime-stream-panel" style="display: none;">
+                                <div class="stream-config-row">
+                                    <div class="stream-config-label">
+                                        <span>Stream Source</span>
+                                    </div>
+                                    <select class="stream-type-select" id="stream-type-select">
+                                        <option value="live_url">Live URL Feed (real data)</option>
+                                        <option value="transactions">Simulator: Financial &amp; Payments</option>
+                                        <option value="iot_sensors">Simulator: Industrial IoT Telemetry</option>
+                                        <option value="ecommerce_orders">Simulator: Logistics &amp; Orders</option>
+                                    </select>
+                                </div>
+
+                                <div class="stream-config-row" id="stream-url-row">
+                                    <div class="stream-config-label"><span>Feed URL (polled every cycle)</span></div>
+                                    <input type="url" id="stream-url-input" class="page-input" placeholder="https://api.example.com/latest.csv">
+                                </div>
+
+                                <div class="stream-config-row">
+                                    <div class="stream-config-label"><span>Poll Interval</span></div>
+                                    <select class="stream-type-select" id="stream-interval-select">
+                                        <option value="15000">Every 15 seconds</option>
+                                        <option value="30000" selected>Every 30 seconds</option>
+                                        <option value="60000">Every minute</option>
+                                        <option value="300000">Every 5 minutes</option>
+                                    </select>
+                                </div>
+
+                                <div class="stream-config-row" id="stream-size-row" style="display:none;">
+                                    <div class="stream-config-label">
+                                        <span>Simulator Rows per Cycle</span>
+                                        <span id="stream-size-label" class="text-blue">30 rows</span>
+                                    </div>
+                                    <div class="stream-batch-size-group">
+                                        <button type="button" class="stream-size-chip" data-size="15" onclick="setStreamBatchSize(15)">15</button>
+                                        <button type="button" class="stream-size-chip active" data-size="30" onclick="setStreamBatchSize(30)">30</button>
+                                        <button type="button" class="stream-size-chip" data-size="60" onclick="setStreamBatchSize(60)">60</button>
+                                        <button type="button" class="stream-size-chip" data-size="100" onclick="setStreamBatchSize(100)">100</button>
+                                    </div>
+                                </div>
+
+                                <div class="stream-status-indicator">
+                                    <div style="display: flex; align-items: center;">
+                                        <span class="stream-pulse-dot" id="stream-pulse-dot"></span>
+                                        <span id="stream-status-text" class="text-secondary">Stream Ingest: Standby</span>
+                                    </div>
+                                    <span id="stream-cycle-counter" class="text-teal font-mono">Cycle #0</span>
+                                </div>
+                            </div>
+
+                            <button class="btn-run-pipeline" id="btn-run-pipeline" type="button">
+                                <i class="fa-solid fa-play"></i> Run Data Flow
+                            </button>
+                        </div>
+
+                        <!-- Ingestion Performance -->
+                        <div class="sidebar-section">
+                            <h3><i class="fa-solid fa-chart-pie"></i> Ingestion Performance</h3>
+                            <div class="sidebar-stat-row">
+                                <div class="sidebar-stat-card">
+                                    <strong>Rows Ingested</strong>
+                                    <span id="monitor-stat-rows">0</span>
+                                </div>
+                                <div class="sidebar-stat-card">
+                                    <strong>Data Loss / Rejections</strong>
+                                    <span id="monitor-stat-rejections" class="text-red">0</span>
+                                </div>
+                            </div>
+                            <div class="sidebar-stat-row" style="margin-top: 10px;">
+                                <div class="sidebar-stat-card">
+                                    <strong>Data Quality Score</strong>
+                                    <span id="monitor-stat-quality" class="text-teal">100%</span>
+                                </div>
+                                <div class="sidebar-stat-card">
+                                    <strong>Loss Rate</strong>
+                                    <span id="monitor-stat-loss-rate">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress bar -->
+                        <div class="sidebar-section">
+                            <h3><i class="fa-solid fa-spinner"></i> Ingestion Progression</h3>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="monitor-progress-bar-fill" style="width: 0%;"></div>
+                            </div>
+                            <div class="progress-step-labels">
+                                <span id="label-step-intake" class="active">Read</span>
+                                <span id="label-step-transformation">Clean</span>
+                                <span id="label-step-storage">Stage</span>
+                                <span id="label-step-report">Report</span>
+                                <span id="label-step-pbi">Sync</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center visualizer: Network flow -->
+                    <div class="monitor-canvas-area card-glass">
+                        <svg id="monitor-connection-svg" class="monitor-connection-svg"></svg>
+                        <div class="monitor-nodes-flow">
+                            <!-- Raw Node -->
+                            <div class="monitor-node-card raw-node" id="mnode-raw" title="Click to select file or inspect raw input">
+                                <div class="node-avatar-container">
+                                    <i class="fa-solid fa-file-import"></i>
+                                </div>
+                                <div class="node-label-title">Raw Input</div>
+                                <div class="node-desc" id="mnode-raw-file">-</div>
+                            </div>
+                            
+                            <!-- Intake Node (yellow squircle lightbulb) -->
+                            <div class="monitor-node-card yellow-squircle waiting" id="mnode-intake" title="Click to inspect Iris Ingest Snap">
+                                <div class="node-squircle-icon yellow">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                </div>
+                                <div class="node-label-title">Iris Ingest</div>
+                                <div class="node-desc">Waiting</div>
+                            </div>
+
+                            <!-- Cleanser Node (blue squircle wand/bubbles) -->
+                            <div class="monitor-node-card blue-squircle waiting" id="mnode-transformation" title="Click to inspect Data Cleanser Snap">
+                                <div class="node-squircle-icon blue">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                </div>
+                                <div class="node-label-title">Data Cleanser</div>
+                                <div class="node-desc">Waiting</div>
+                            </div>
+
+                            <!-- SQL Storage Node (purple squircle checkmark - central) -->
+                            <div class="monitor-node-card purple-squircle waiting" id="mnode-storage" title="Click to inspect SQL Staging Snap">
+                                <div class="node-squircle-icon purple">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </div>
+                                <div class="node-label-title">SQL Staging</div>
+                                <div class="node-desc">Waiting</div>
+                            </div>
+
+                            <!-- Report Node (red squircle shield/alert) -->
+                            <div class="monitor-node-card red-squircle waiting" id="mnode-report" title="Click to inspect PDF Exporter Snap">
+                                <div class="node-squircle-icon red">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <div class="node-label-title">PDF Exporter</div>
+                                <div class="node-desc">Waiting</div>
+                            </div>
+
+                            <!-- PBI Gateway Node (white squircle double-eyes) -->
+                            <div class="monitor-node-card white-squircle waiting" id="mnode-pbi" title="Click to inspect Power BI Gateway">
+                                <div class="node-squircle-icon white">
+                                    <i class="fa-solid fa-eye"></i>
+                                </div>
+                                <div class="node-label-title">PBI Gateway</div>
+                                <div class="node-desc">Waiting</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right panel: Detailed Inspection -->
+                    <div class="monitor-inspector card-glass" id="monitor-inspector-panel">
+                        <div class="inspector-empty-state" id="monitor-inspector-empty">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            <h4>Component Inspector</h4>
+                            <p>Click on any agent node in the pipeline flowchart to inspect intermediate staging databases, generated schemas, validation rules, or logs.</p>
+                        </div>
+                        <div class="inspector-content" id="monitor-inspector-content" style="display: none;">
+                            <h3 id="inspector-node-title">-</h3>
+                            <div class="inspector-meta-row">
+                                <span class="badge" id="inspector-node-status">-</span>
+                                <span class="text-secondary" id="inspector-node-component">-</span>
+                            </div>
+                            <div class="inspector-section" id="inspector-section-data" style="margin-top:14px;">
+                                <h4>Intermediate Outputs</h4>
+                                <div id="inspector-data-output" class="inspector-scroll-container"></div>
+                            </div>
+                            <div class="inspector-section" id="inspector-section-logs" style="margin-top:14px;">
+                                <h4>Stage Logs</h4>
+                                <div id="inspector-logs-output" class="inspector-logs-box"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Console Drawer Overlay -->
+        <div class="console-drawer" id="console-drawer">
+            <div class="console-box">
+                <div class="console-header">
+                    <span><i class="fa-solid fa-terminal"></i> Execution Logs Console</span>
+                    <div class="console-controls">
+                        <span class="console-badge" id="batch-badge-id">No Active Batch</span>
+                        <button class="console-close-btn" id="btn-close-logs"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div class="console-body" id="console-logs">
+                    <p class="text-gray">[System] Ready. Submit a dataset to view step execution logs...</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Chatbot Popup Window -->
+    <div class="chatbot-popup-container" id="chatbot-popup">
+        <div class="chatbot-header">
+            <div class="chatbot-header-info">
+                <div class="chatbot-header-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h4 class="chatbot-header-title">AI Assistant</h4>
+                    <span class="chatbot-header-status">
+                        <span class="status-dot"></span> Active
+                    </span>
+                </div>
+            </div>
+            <button class="chatbot-close-btn" id="chatbot-close-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chat-container">
+            <div class="chat-context-bar">
+                <span>Context</span>
+                <select id="chat-batch-select" class="context-select">
+                    <option value="">No run selected</option>
+                </select>
+            </div>
+            <!-- Chat Message logs display -->
+            <div class="chat-messages" id="chat-messages-container">
+                <div class="message assistant">
+                    <div class="message-icon"><i class="fa-solid fa-robot"></i></div>
+                    <div class="message-bubble">
+                        <p>Hello! Ask me any questions about data staging, errors, or root cause recommendations.</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Input field -->
+            <div class="chat-input-area">
+                <button class="chat-attach-btn" id="chat-attach-btn" title="Attach Document or Link to RAG Knowledge Base"><i class="fa-solid fa-paperclip"></i></button>
+                <input type="text" id="chat-input" placeholder="Ask a question about this batch...">
+                <button class="btn-send-message" id="chat-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            
+            <!-- RAG Attachment / Link Upload Drawer -->
+            <div class="chat-attach-drawer card-glass" id="chat-attach-drawer" style="display: none;">
+                <div class="drawer-header">
+                    <span><i class="fa-solid fa-brain"></i> RAG Document Ingestion</span>
+                    <button class="drawer-close-btn" id="btn-close-attach-drawer"><i class="fa-solid fa-times"></i></button>
+                </div>
+                <div class="drawer-body">
+                    <!-- File Upload Tab -->
+                    <div class="attach-form-group">
+                        <label for="rag-file-input"><strong>Local Document Upload</strong> (.txt, .pdf, .docx, .md)</label>
+                        <div class="rag-file-drop-zone" id="rag-file-drop-zone">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                            <span id="rag-file-selected-name">Click or Drag File to Index</span>
+                            <input type="file" id="rag-file-input" accept=".txt,.pdf,.docx,.md,.json,.csv" style="display: none;">
+                        </div>
+                    </div>
+                    <!-- OR Divider -->
+                    <div class="drawer-divider-text">OR</div>
+                    <!-- URL Link Ingest -->
+                    <div class="attach-form-group">
+                        <label for="rag-url-input"><strong>Index Web Link / URL</strong></label>
+                        <div class="url-input-row" style="display:flex; gap:6px;">
+                            <input type="url" id="rag-url-input" class="page-input" placeholder="https://example.com/documentation.html" style="flex:1;">
+                            <button class="btn-url-ingest" id="btn-rag-url-ingest">Index Link</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Indexed documents list -->
+                    <div class="indexed-docs-list-section" style="margin-top:14px; border-top:1px solid var(--border-color); padding-top:10px;">
+                        <h4>Active Knowledge Base Documents</h4>
+                        <div class="indexed-docs-list" id="indexed-docs-container" style="max-height:150px; overflow-y:auto; margin-top:6px;">
+                            <p class="text-secondary" style="font-size:11px; text-align:center; padding:10px;">Loading indexed documents...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Dummy container to hold chat sidebar list to prevent errors -->
+            <div id="chat-batch-list" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Chatbot Floating Toggle Button -->
+    <div class="chatbot-floating-trigger" id="chatbot-trigger-btn">
+        <i class="fa-solid fa-robot"></i>
+    </div>
+
+    <!-- Full Settings & Profile Management Overlay Page -->
+    <div class="settings-page-overlay" id="settings-page-overlay" style="display: none;">
+        <div class="settings-container card-glass">
+            <!-- Header bar with tabs and Back to Dashboard button -->
+            <div class="settings-header">
+                <div class="settings-title-area">
+                    <div class="settings-logo-icon"><i class="fa-solid fa-sliders"></i></div>
+                    <div>
+                        <h2>Account & System Settings</h2>
+                        <p>Manage your profile, security API credentials, and application preferences</p>
+                    </div>
+                </div>
+                <div class="settings-header-actions">
+                    <button class="btn-back-dashboard" id="btn-back-dashboard">
+                        <i class="fa-solid fa-xmark"></i> Close
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation Bar -->
+            <div class="settings-tabs">
+                <button class="settings-tab-btn active" data-tab="tab-profile-settings" id="tab-btn-profile">
+                    <i class="fa-solid fa-user-gear"></i> Profile Settings
+                </button>
+                <button class="settings-tab-btn" data-tab="tab-api-keys" id="tab-btn-apikeys">
+                    <i class="fa-solid fa-key"></i> API Keys
+                </button>
+                <button class="settings-tab-btn" data-tab="tab-preferences" id="tab-btn-preferences">
+                    <i class="fa-solid fa-sliders"></i> Preferences
+                </button>
+                <button class="settings-tab-btn" data-tab="tab-notifications" id="tab-btn-notifications">
+                    <i class="fa-solid fa-bell"></i> Notifications
+                </button>
+            </div>
+
+            <!-- Tab Content Area -->
+            <div class="settings-content">
+
+                <!-- TAB 1: PROFILE SETTINGS -->
+                <div class="settings-tab-panel active" id="tab-profile-settings">
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-id-card"></i> Personal Information</h3>
+                            <p>Update your display name, contact details, and birth date</p>
+                        </div>
+                        <div class="settings-grid">
+                            <div class="form-group">
+                                <label for="settings-username"><i class="fa-solid fa-user"></i> Account Username</label>
+                                <input type="text" id="settings-username" class="settings-input" placeholder="e.g. Alex Rivera">
+                            </div>
+                            <div class="form-group">
+                                <label for="settings-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                                <input type="email" id="settings-email" class="settings-input" readonly style="opacity:0.75;" title="Your sign-in email identifies your account and cannot be changed here">
+                            </div>
+                            <div class="form-group">
+                                <label for="settings-dob"><i class="fa-solid fa-cake-candles"></i> Date of Birth</label>
+                                <input type="date" id="settings-dob" class="settings-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="settings-role"><i class="fa-solid fa-user-shield"></i> Account Role</label>
+                                <input type="text" id="settings-role" class="settings-input" value="System Administrator" readonly style="opacity:0.75;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-divider"></div>
+
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-lock"></i> Security & Password</h3>
+                            <p>Change your account login password</p>
+                        </div>
+                        <div class="settings-grid">
+                            <div class="form-group">
+                                <label for="settings-current-pass"><i class="fa-solid fa-key"></i> Current Password</label>
+                                <input type="password" id="settings-current-pass" class="settings-input" placeholder="Enter current password" autocomplete="current-password">
+                            </div>
+                            <div class="form-group">
+                                <label for="settings-new-pass"><i class="fa-solid fa-shield-halved"></i> New Password</label>
+                                <input type="password" autocomplete="new-password" id="settings-new-pass" class="settings-input" placeholder="Enter new password">
+                            </div>
+                            <div class="form-group">
+                                <label for="settings-confirm-pass"><i class="fa-solid fa-check-double"></i> Confirm New Password</label>
+                                <input type="password" autocomplete="new-password" id="settings-confirm-pass" class="settings-input" placeholder="Re-enter new password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button class="btn-save-settings" id="btn-save-profile-settings">
+                            <i class="fa-solid fa-floppy-disk"></i> Save profile
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: API KEYS -->
+                <div class="settings-tab-panel" id="tab-api-keys">
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-plus-circle"></i> Create New API Key</h3>
+                            <p>Generate secure access keys to integrate with external tools and pipelines</p>
+                        </div>
+                        <div class="api-key-create-bar">
+                            <input type="text" id="new-api-key-name" class="settings-input" placeholder="Key Description (e.g. Production Ingestion Bot)">
+                            <select id="new-api-key-env" class="settings-select">
+                                <option value="Production">Production</option>
+                                <option value="Staging">Staging</option>
+                                <option value="Development">Development</option>
+                            </select>
+                            <button class="btn-primary-glow" id="btn-create-api-key">
+                                <i class="fa-solid fa-plus"></i> Generate Key
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="settings-divider"></div>
+
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-key"></i> Active API Keys</h3>
+                            <p>Manage existing access credentials for Control AI API</p>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="settings-table" id="table-api-keys">
+                                <thead>
+                                    <tr>
+                                        <th>Key Name</th>
+                                        <th>API Secret / Token</th>
+                                        <th>Environment</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="api-keys-tbody">
+                                    <!-- Dynamic rows loaded via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="settings-divider"></div>
+
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-list-check"></i> API Key Usage</h3>
+                            <p>Requests authenticated with each of your keys (send the key in the <code>X-API-Key</code> header)</p>
+                        </div>
+                        <div class="api-logs-container" id="api-logs-list">
+                            <!-- Dynamic log entries -->
+                        </div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button class="btn-save-settings" id="btn-save-apikeys">
+                            <i class="fa-solid fa-floppy-disk"></i> Save
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PREFERENCES -->
+                <div class="settings-tab-panel" id="tab-preferences">
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-palette"></i> Appearance</h3>
+                            <p>Light or dark theme and the accent colour used across the app</p>
+                        </div>
+                        <div class="settings-grid">
+                            <div class="form-group">
+                                <label for="pref-accent-theme"><i class="fa-solid fa-palette"></i> Accent colour</label>
+                                <select id="pref-accent-theme" class="settings-select">
+                                    <option value="cyan">Indigo (Default)</option>
+                                    <option value="emerald">Emerald</option>
+                                    <option value="violet">Violet</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pref-theme"><i class="fa-solid fa-circle-half-stroke"></i> Theme</label>
+                                <select id="pref-theme" class="settings-select">
+                                    <option value="system">Match system</option>
+                                    <option value="light">Light</option>
+                                    <option value="dark">Dark</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-divider"></div>
+
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-database"></i> ETL Engine & Storage Defaults</h3>
+                            <p>Configure pipeline execution parameters and database target defaults</p>
+                        </div>
+                        <div class="settings-grid">
+                            <div class="form-group">
+                                <label for="pref-db-engine"><i class="fa-solid fa-server"></i> Active Database Engine</label>
+                                <input type="text" id="pref-db-engine" class="settings-input" readonly style="opacity:0.75;" value="Detecting..." title="Configured on the server via MYSQL_* / DATABASE_URL in .env">
+                            </div>
+                            <div class="form-group">
+                                <label for="pref-log-level"><i class="fa-solid fa-terminal"></i> Console Log Level</label>
+                                <select id="pref-log-level" class="settings-select">
+                                    <option value="INFO">INFO (Standard Details)</option>
+                                    <option value="DEBUG">DEBUG (Verbose Traces)</option>
+                                    <option value="WARN">WARN & ERROR Only</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pref-max-parallel"><i class="fa-solid fa-layer-group"></i> Parallel Pipeline Runs</label>
+                                <select id="pref-max-parallel" class="settings-select">
+                                    <option value="1">1 at a time (sequential)</option>
+                                    <option value="2">2 in parallel</option>
+                                    <option value="3">3 in parallel (Default)</option>
+                                    <option value="5">5 in parallel</option>
+                                    <option value="8">8 in parallel</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="toggle-switch-group">
+                            <div class="toggle-info">
+                                <strong>Auto-run AI Analysis</strong>
+                                <span>Automatically generate AI report insights whenever data ingestion completes</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="pref-auto-ai" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-switch-group">
+                            <div class="toggle-info">
+                                <strong>Audio Alerts & Chimes</strong>
+                                <span>Play audible chime sound when batch automations succeed</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="pref-audio-alerts" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-switch-group">
+                            <div class="toggle-info">
+                                <strong>Desktop Notifications</strong>
+                                <span>Get a system notification when a background task finishes while this tab is hidden</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="pref-desktop-notify">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button class="btn-save-settings" id="btn-save-preferences">
+                            <i class="fa-solid fa-floppy-disk"></i> Save preferences
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 4: RUN NOTIFICATIONS -->
+                <div class="settings-tab-panel" id="tab-notifications">
+                    <div class="settings-section">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-bell"></i> Run notifications</h3>
+                            <p>Post a summary to a webhook whenever one of your runs finishes. Works with Slack, Microsoft Teams workflows, Discord and Mattermost incoming webhooks, or your own endpoint (it also receives the run as JSON).</p>
+                        </div>
+                        <div class="form-group">
+                            <label for="notify-webhook-url"><i class="fa-solid fa-link"></i> Webhook URL</label>
+                            <input type="url" id="notify-webhook-url" class="settings-input" placeholder="https://hooks.slack.com/services/...">
+                        </div>
+                        <div class="notify-options" role="radiogroup" aria-label="When to notify">
+                            <label class="notify-option"><input type="radio" name="notify-on" value="all" checked><span><strong>Every run</strong><small>Successes, warnings and failures</small></span></label>
+                            <label class="notify-option"><input type="radio" name="notify-on" value="failures"><span><strong>Failures only</strong><small>Stay quiet unless something breaks</small></span></label>
+                        </div>
+                        <div class="notify-preview">
+                            <span class="notify-preview-label">Example message</span>
+                            <code>&#x2705; sample_sales.csv finished: Success &middot; 1,188 rows loaded, 12 rejected &middot; quality 99.2% &middot; 14.2s</code>
+                        </div>
+                    </div>
+                    <div class="settings-footer">
+                        <button class="btn-refresh-table" id="btn-notify-test" type="button"><i class="fa-solid fa-paper-plane"></i> Send test message</button>
+                        <button class="btn-save-settings" id="btn-notify-save" type="button"><i class="fa-solid fa-floppy-disk"></i> Save notification settings</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Dialog used by dataset preview and run comparison -->
+    <div class="sheet-overlay" id="sheet-overlay" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <div class="sheet-head">
+                <div>
+                    <h3 id="sheet-title"></h3>
+                    <p id="sheet-subtitle"></p>
+                </div>
+                <button class="sheet-close" id="btn-sheet-close" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="sheet-body" id="sheet-body"></div>
+        </div>
+    </div>
+
+    <!-- Command Palette (Ctrl+K) -->
+    <div class="palette-overlay" id="palette-overlay" hidden>
+        <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+            <div class="palette-input-row">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="palette-input" type="text" placeholder="Type a page, action, task or file name..." autocomplete="off" spellcheck="false" aria-controls="palette-list">
+                <kbd>Esc</kbd>
+            </div>
+            <div class="palette-list" id="palette-list" role="listbox"></div>
+            <div class="palette-footer">
+                <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate</span>
+                <span><kbd>Enter</kbd> open</span>
+                <span><kbd>Ctrl K</kbd> toggle</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Notification System -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js?v=3.3"></script>
+    <script src="views.js?v=3.3"></script>
+    <script src="jobs.js?v=3.3"></script>
+    <script src="ui.js?v=3.3"></script>
+    <script src="insights.js?v=3.3"></script>
+    <script src="automation.js?v=3.3"></script>
+    <script src="review.js?v=3.2"></script>
+    <script src="review-editor.js?v=3.2"></script>
+    <script src="quality.js?v=1.0"></script>
+</body>
+</html>
